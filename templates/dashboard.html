@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Your workspaces · Trace{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <p class="eyebrow">Your account</p>
+    <h1>Your workspaces</h1>
+    <p class="muted">Keep each idea in its own simple workspace.</p>
+  </div>
+
+  <section class="panel">
+    <h2>New workspace</h2>
+    <form class="create-form" action="{{ url_for('create_workspace') }}" method="post">
+      <label class="sr-only" for="workspace-name">Workspace name</label>
+      <input id="workspace-name" name="name" maxlength="80" placeholder="e.g. First project" required>
+      <button class="button" type="submit">Create</button>
+    </form>
+  </section>
+
+  <section class="workspace-list" aria-labelledby="workspace-list-title">
+    <h2 id="workspace-list-title">Your list</h2>
+    {% if workspaces %}
+      {% for item in workspaces %}
+        <article class="workspace-card">
+          <a href="{{ url_for('workspace', workspace_id=item.id) }}">
+            <h3>{{ item.name }}</h3>
+            <p class="muted">Created {{ item.created_at }}</p>
+          </a>
+          <form action="{{ url_for('delete_workspace', workspace_id=item.id) }}" method="post">
+            <button class="text-button" type="submit">Delete</button>
+          </form>
+        </article>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state"><p>No workspaces yet. Create one to get started.</p></div>
+    {% endif %}
+  </section>
+{% endblock %}

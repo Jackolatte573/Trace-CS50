@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Trace{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('index') }}">Trace</a>
+      {% if session.get("account_id") %}
+        <form action="{{ url_for('logout') }}" method="post">
+          <button class="button button-quiet" type="submit">Log out</button>
+        </form>
+      {% endif %}
+    </header>
+    <main class="page">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="notice" role="status">
+            {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>

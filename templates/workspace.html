@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ workspace.name }} · Trace{% endblock %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('dashboard') }}">← All workspaces</a>
+  <div class="page-heading">
+    <p class="eyebrow">Workspace</p>
+    <h1>{{ workspace.name }}</h1>
+    <p class="muted">Use the AI area to explore one idea at a time.</p>
+  </div>
+
+  <section class="panel ai-panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">AI assistant</p>
+        <h2>What would you like help with?</h2>
+      </div>
+      <span class="status-pill">Gemini AI</span>
+    </div>
+    <p class="muted">Prompts are sent to Gemini and are not saved in Trace.</p>
+    <p class="muted">Google may use free-tier prompts to improve its services. Do not enter sensitive information.</p>
+    <form class="stack" action="{{ url_for('ask_ai', workspace_id=workspace.id) }}" method="post">
+      <label for="prompt">Your prompt</label>
+      <textarea id="prompt" name="prompt" rows="5" maxlength="4000" placeholder="Describe a question or task..." required>{{ prompt or "" }}</textarea>
+      <button class="button" type="submit">Ask Gemini</button>
+    </form>
+    {% if ai_error %}
+      <div class="notice" role="alert"><p>{{ ai_error }}</p></div>
+    {% endif %}
+    {% if answer_html %}
+      <div class="answer" aria-live="polite">
+        <h3>Gemini's response</h3>
+        <div class="answer-content">{{ answer_html }}</div>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

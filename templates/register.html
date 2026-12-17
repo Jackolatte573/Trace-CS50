@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Create account · Trace{% endblock %}
+{% block content %}
+  <section class="auth-card">
+    <p class="eyebrow">Start simple</p>
+    <h1>Create your account</h1>
+    <p class="muted">Your workspaces belong to your account.</p>
+    <form class="stack" method="post">
+      <label>Email
+        <input type="email" name="email" autocomplete="email" maxlength="254" required>
+      </label>
+      <label>Password
+        <input type="password" name="password" autocomplete="new-password" minlength="8" required>
+      </label>
+      <button class="button" type="submit">Create account</button>
+    </form>
+    <p class="switch-link">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+  </section>
+{% endblock %}
