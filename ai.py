@@ -8,8 +8,8 @@ from google.genai._interactions import APIError as InteractionsAPIError
 from markupsafe import Markup
 
 
-MODEL = "gemini-4-hydrogen"
-MARKDOWN_TAGS = {
+GEMINI_MODEL = "gemini-4-hydrogen"
+ALLOWED_MARKDOWN_TAGS = {
     "a",
     "blockquote",
     "br",
@@ -31,42 +31,44 @@ MARKDOWN_TAGS = {
 }
 
 
-class AIServiceError(Exception):
+class AIRequestError(Exception):
     pass
 
 
-def format_markdown(text: str) -> Markup:
-    html = markdown.markdown(text, extensions=["fenced_code", "sane_lists"])
-    safe_html = bleach.clean(
-        html,
-        tags=MARKDOWN_TAGS,
+def format_safe_markdown(markdown_text: str) -> Markup:
+    rendered_html = markdown.markdown(
+        markdown_text, extensions=["fenced_code", "sane_lists"]
+    )
+    sanitized_html = bleach.clean(
+        rendered_html,
+        tags=ALLOWED_MARKDOWN_TAGS,
         attributes={"a": ["href", "title"], "code": ["class"]},
         protocols={"http", "https", "mailto"},
         strip=True,
     )
-    return Markup(safe_html)
+    return Markup(sanitized_html)
 
 
-def generate_answer(prompt: str) -> str:
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        raise AIServiceError(
+def generate_gemini_response(prompt_text: str) -> str:
+    gemini_api_key = os.environ.get("GEMINI_API_KEY")
+    if not gemini_api_key:
+        raise AIRequestError(
             "Gemini is not configured. Set GEMINI_API_KEY in your terminal and restart Trace."
         )
 
     try:
-        with genai.Client(api_key=api_key) as client:
-            interaction = client.interactions.create(
-                model=MODEL,
-                input=prompt,
+        with genai.Client(api_key=gemini_api_key) as gemini_client:
+            gemini_interaction = gemini_client.interactions.create(
+                model=GEMINI_MODEL,
+                input=prompt_text,
                 store=False,
             )
-    except (InteractionsAPIError, httpx.RequestError) as error:
-        raise AIServiceError(
+    except (InteractionsAPIError, httpx.RequestError) as provider_error:
+        raise AIRequestError(
             "Gemini could not complete the request. Check your API key, free-tier quota, and internet connection."
-        ) from error
+        ) from provider_error
 
-    answer = interaction.output_text
-    if not answer or not answer.strip():
-        raise AIServiceError("Gemini returned an empty response. Please try again.")
-    return answer.strip()
+    generated_response = gemini_interaction.output_text
+    if not generated_response or not generated_response.strip():
+        raise AIRequestError("Gemini returned an empty response. Please try again.")
+    return generated_response.strip()

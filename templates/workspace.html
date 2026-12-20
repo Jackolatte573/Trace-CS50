@@ -1,36 +1,159 @@
 {% extends "base.html" %}
-{% block title %}{{ workspace.name }} · Trace{% endblock %}
+{% block title %}{{ workspace_record.name }} · Trace{% endblock %}
+{% block body_class %}workspace-screen{% endblock %}
+{% block page_styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='workspace.css', v='noir-names-1') }}">
+{% endblock %}
 {% block content %}
-  <a class="back-link" href="{{ url_for('dashboard') }}">← All workspaces</a>
-  <div class="page-heading">
-    <p class="eyebrow">Workspace</p>
-    <h1>{{ workspace.name }}</h1>
-    <p class="muted">Use the AI area to explore one idea at a time.</p>
+  <a class="back-navigation" href="{{ url_for('show_dashboard') }}">← All case files</a>
+  <div class="page-introduction">
+    <p class="section-label">Case file / Workspace</p>
+    <div class="workspace-title-row">
+      <h1>{{ workspace_record.name }}</h1>
+      <details class="workspace-rename">
+        <summary>Rename</summary>
+        <form class="form-stack disclosure-form" action="{{ url_for('update_workspace_name', workspace_id=workspace_record.id) }}" method="post">
+          <label for="workspace-name">New case file name</label>
+          <input id="workspace-name" name="name" maxlength="80" value="{{ workspace_record.name }}" required>
+          <button class="action-button" type="submit">Save name</button>
+        </form>
+      </details>
+    </div>
+    <p class="secondary-text">One case file for your notes, tasks, and ideas.</p>
   </div>
 
-  <section class="panel ai-panel">
-    <div class="panel-heading">
-      <div>
-        <p class="eyebrow">AI assistant</p>
-        <h2>What would you like help with?</h2>
+  <div class="workspace-columns">
+    <section class="content-panel assistant-panel" aria-labelledby="ai-title">
+      <div class="panel-heading">
+        <div>
+          <p class="section-label">Ask the oracle</p>
+          <h2 id="ai-title">AI assistant</h2>
+        </div>
+        <span class="comic-badge">GEMINI AI</span>
       </div>
-      <span class="status-pill">Gemini AI</span>
-    </div>
-    <p class="muted">Prompts are sent to Gemini and are not saved in Trace.</p>
-    <p class="muted">Google may use free-tier prompts to improve its services. Do not enter sensitive information.</p>
-    <form class="stack" action="{{ url_for('ask_ai', workspace_id=workspace.id) }}" method="post">
-      <label for="prompt">Your prompt</label>
-      <textarea id="prompt" name="prompt" rows="5" maxlength="4000" placeholder="Describe a question or task..." required>{{ prompt or "" }}</textarea>
-      <button class="button" type="submit">Ask Gemini</button>
-    </form>
-    {% if ai_error %}
-      <div class="notice" role="alert"><p>{{ ai_error }}</p></div>
-    {% endif %}
-    {% if answer_html %}
-      <div class="answer" aria-live="polite">
-        <h3>Gemini's response</h3>
-        <div class="answer-content">{{ answer_html }}</div>
+      <p class="secondary-text">Trace saves prompts and answers to this workspace's local database. Avoid sensitive information.</p>
+      <form class="form-stack" action="{{ url_for('ask_gemini', workspace_id=workspace_record.id) }}" method="post">
+        <label for="prompt">Your prompt</label>
+        <textarea id="prompt" name="prompt" rows="5" maxlength="4000" placeholder="Describe a question or task..." required>{{ user_prompt or "" }}</textarea>
+        <button class="action-button" type="submit">Ask Gemini</button>
+      </form>
+      {% if gemini_error %}
+        <div class="feedback-message" role="alert"><p>{{ gemini_error }}</p></div>
+      {% endif %}
+
+      <div class="conversation-history">
+        <div class="panel-heading conversation-heading">
+          <h3>Conversation log</h3>
+          <span class="secondary-text">{{ conversation_history|length }} saved</span>
+        </div>
+        {% if conversation_history %}
+          {% for saved_conversation in conversation_history %}
+            <details class="conversation-entry" {% if loop.first %}open{% endif %}>
+              <summary>
+                <span>{{ saved_conversation.prompt }}</span>
+                <time datetime="{{ saved_conversation.created_at }}">{{ saved_conversation.created_at }}</time>
+              </summary>
+              <div class="formatted-response">{{ saved_conversation.formatted_answer }}</div>
+            </details>
+          {% endfor %}
+        {% else %}
+          <div class="empty-message"><p>No transmissions yet. Your first answer will appear here.</p></div>
+        {% endif %}
       </div>
-    {% endif %}
-  </section>
+    </section>
+
+    <aside class="workspace-tools" aria-label="Workspace notes and checklist">
+      <section class="content-panel notes-section" aria-labelledby="notes-title">
+        <div class="panel-heading">
+          <div>
+            <p class="section-label">Field notes</p>
+            <h2 id="notes-title">Notes</h2>
+          </div>
+          <span class="comic-badge">INK IT</span>
+        </div>
+        <form class="form-stack note-create-form" action="{{ url_for('add_note', workspace_id=workspace_record.id) }}" method="post">
+          <label for="note-title">Note title
+            <input id="note-title" name="title" maxlength="100" placeholder="A clue worth keeping" required>
+          </label>
+          <label for="note-content">Your note
+            <textarea id="note-content" name="content" rows="4" maxlength="10000" placeholder="Write down the details..." required></textarea>
+          </label>
+          <button class="action-button" type="submit">Save note</button>
+        </form>
+
+        {% if saved_notes %}
+          <div class="saved-notes">
+            {% for note_record in saved_notes %}
+              <article class="note-entry{% if note_record.is_pinned %} pinned{% endif %}">
+                <div class="note-heading">
+                  <div>
+                    <h3>{{ note_record.title }}</h3>
+                    {% if note_record.is_pinned %}<span class="pin-label">Pinned</span>{% endif %}
+                    <time class="secondary-text" datetime="{{ note_record.updated_at }}">{{ note_record.updated_at }}</time>
+                  </div>
+                  <div class="note-controls">
+                    <form action="{{ url_for('toggle_note_pinned_status', workspace_id=workspace_record.id, note_id=note_record.id) }}" method="post">
+                      <button class="text-action pin-action" type="submit">{% if note_record.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
+                    </form>
+                    <form action="{{ url_for('remove_note', workspace_id=workspace_record.id, note_id=note_record.id) }}" method="post">
+                      <button class="text-action" type="submit">Delete</button>
+                    </form>
+                  </div>
+                </div>
+                <p class="note-body">{{ note_record.content }}</p>
+                <details class="note-edit">
+                  <summary>Edit note</summary>
+                  <form class="form-stack disclosure-form" action="{{ url_for('update_note', workspace_id=workspace_record.id, note_id=note_record.id) }}" method="post">
+                    <label for="note-title-{{ note_record.id }}">Note title
+                      <input id="note-title-{{ note_record.id }}" name="title" maxlength="100" value="{{ note_record.title }}" required>
+                    </label>
+                    <label for="note-content-{{ note_record.id }}">Your note
+                      <textarea id="note-content-{{ note_record.id }}" name="content" rows="4" maxlength="10000" required>{{ note_record.content }}</textarea>
+                    </label>
+                    <button class="action-button" type="submit">Update note</button>
+                  </form>
+                </details>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-message"><p>No field notes yet. Start a fresh page.</p></div>
+        {% endif %}
+      </section>
+
+      <section class="content-panel checklist-section" aria-labelledby="checklist-title">
+        <div class="panel-heading">
+          <div>
+            <p class="section-label">Next moves</p>
+            <h2 id="checklist-title">Checklist</h2>
+          </div>
+          <span class="comic-badge">{{ checklist_entries|length }} ITEMS</span>
+        </div>
+        <form class="inline-form" action="{{ url_for('add_checklist_item', workspace_id=workspace_record.id) }}" method="post">
+          <label class="visually-hidden" for="checklist-title-input">New checklist item</label>
+          <input id="checklist-title-input" name="title" maxlength="160" placeholder="Add a next move..." required>
+          <button class="action-button" type="submit">Add item</button>
+        </form>
+        {% if checklist_entries %}
+          <ul class="checklist-list">
+            {% for checklist_entry in checklist_entries %}
+              <li class="checklist-entry{% if checklist_entry.is_complete %} completed{% endif %}">
+                <form action="{{ url_for('toggle_checklist_completion', workspace_id=workspace_record.id, checklist_entry_id=checklist_entry.id) }}" method="post">
+                  <button class="completion-toggle" type="submit" aria-label="{% if checklist_entry.is_complete %}Mark {{ checklist_entry.title }} incomplete{% else %}Mark {{ checklist_entry.title }} complete{% endif %}">
+                    <span aria-hidden="true">{% if checklist_entry.is_complete %}✓{% else %}○{% endif %}</span>
+                  </button>
+                </form>
+                <span class="checklist-title">{{ checklist_entry.title }}</span>
+                <form action="{{ url_for('remove_checklist_item', workspace_id=workspace_record.id, checklist_entry_id=checklist_entry.id) }}" method="post">
+                  <button class="text-action" type="submit">Remove</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="empty-message"><p>No next moves yet. Add your first checklist item.</p></div>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
 {% endblock %}

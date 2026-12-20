@@ -1,37 +1,37 @@
 {% extends "base.html" %}
-{% block title %}Your workspaces · Trace{% endblock %}
+{% block title %}Your case files · Trace{% endblock %}
 {% block content %}
-  <div class="page-heading">
-    <p class="eyebrow">Your account</p>
-    <h1>Your workspaces</h1>
-    <p class="muted">Keep each idea in its own simple workspace.</p>
+  <div class="page-introduction">
+    <p class="section-label">The investigation desk</p>
+    <h1>Your case files</h1>
+    <p class="secondary-text">Every lead gets its own file. Reopen a case or start a fresh investigation.</p>
   </div>
 
-  <section class="panel">
-    <h2>New workspace</h2>
-    <form class="create-form" action="{{ url_for('create_workspace') }}" method="post">
-      <label class="sr-only" for="workspace-name">Workspace name</label>
-      <input id="workspace-name" name="name" maxlength="80" placeholder="e.g. First project" required>
-      <button class="button" type="submit">Create</button>
+  <section class="content-panel">
+    <h2>Open a new case</h2>
+    <form class="inline-form" action="{{ url_for('add_workspace') }}" method="post">
+      <label class="visually-hidden" for="workspace-name">Case file name</label>
+      <input id="workspace-name" name="name" maxlength="80" placeholder="e.g. The midnight signal" required>
+      <button class="action-button" type="submit">Open case</button>
     </form>
   </section>
 
-  <section class="workspace-list" aria-labelledby="workspace-list-title">
-    <h2 id="workspace-list-title">Your list</h2>
-    {% if workspaces %}
-      {% for item in workspaces %}
-        <article class="workspace-card">
-          <a href="{{ url_for('workspace', workspace_id=item.id) }}">
-            <h3>{{ item.name }}</h3>
-            <p class="muted">Created {{ item.created_at }}</p>
+  <section class="workspace-collection" aria-labelledby="workspace-list-title">
+    <h2 id="workspace-list-title">Open files</h2>
+    {% if account_workspaces %}
+      {% for workspace_record in account_workspaces %}
+        <article class="workspace-entry">
+          <a href="{{ url_for('show_workspace', workspace_id=workspace_record.id) }}">
+            <h3>{{ workspace_record.name }}</h3>
+            <p class="secondary-text">Created {{ workspace_record.created_at }}</p>
           </a>
-          <form action="{{ url_for('delete_workspace', workspace_id=item.id) }}" method="post">
-            <button class="text-button" type="submit">Delete</button>
+          <form action="{{ url_for('remove_workspace', workspace_id=workspace_record.id) }}" method="post">
+            <button class="text-action" type="submit">Delete</button>
           </form>
         </article>
       {% endfor %}
     {% else %}
-      <div class="empty-state"><p>No workspaces yet. Create one to get started.</p></div>
+      <div class="empty-message"><p>No case files yet. Open one to begin your first investigation.</p></div>
     {% endif %}
   </section>
 {% endblock %}
